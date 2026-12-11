@@ -1184,6 +1184,19 @@ charge. Mesuré en local après 400 pages servies : 245 Mo avant, 152 Mo après.
 Un autre hébergeur peut reprendre la même commande ; `npm start` marche toujours,
 il coûte simplement plus cher.
 
+**Les caches en mémoire.** Trois réglages, mesurés ensemble en local (278 pages
+servies deux fois, puis 30 photos réduites, 30 s de repos ; deux passages
+chacun) : 232 à 244 Mo avant, 171 à 183 Mo après.
+
+| réglage | où | effet |
+|---|---|---|
+| `MALLOC_ARENA_MAX=2` | `railway.json` | glibc ouvre une arène de mémoire par fil ; libvips et Node en ouvrent plusieurs, et chacune garde ses pages après une réduction d'image. Le gros du gain : 244 → 193 Mo à lui seul. |
+| `sharp.cache(false)` | `lib/image.ts` | libvips garde jusqu'à 50 Mo d'opérations pour resservir la même image ; ici chaque image n'est réduite qu'une fois. |
+| `cacheMaxMemorySize: 0` | `next.config.mjs` | Next ne garde plus les pages prérendues en mémoire (~12 Mo après le passage d'un robot sur tout le site) et les relit sur le disque : 2,5 → 4,1 ms par page (p50, local). |
+
+La concurrence de sharp n'est pas touchée : sur Linux glibc, il la met déjà à 1.
+`env` lance Node directement : toujours un seul processus.
+
 **Le cache de Postgres.** Un Postgres par défaut réserve 128 Mo de cache
 (`shared_buffers`) et le remplit au fil des lectures, jusqu'à la taille de la base.
 Pour un site de ce trafic, 16 Mo suffisent. Mesuré sur Postgres 16 avec une base de

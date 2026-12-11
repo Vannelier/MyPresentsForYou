@@ -1,6 +1,6 @@
 {
   "$schema": "https://railway.com/railway.schema.json",
   "deploy": {
-    "startCommand": "node --max-semi-space-size=2 scripts/boot.mjs --serveur"
+    "startCommand": "env MALLOC_ARENA_MAX=2 node --max-semi-space-size=2 scripts/boot.mjs --serveur"
   }
 }
