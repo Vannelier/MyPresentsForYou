@@ -1148,7 +1148,11 @@ test("en production, un seul processus : ni npm ni shell autour de Next", () => 
    * boot.mjs, qui demarre Next lui-meme apres le schema.
    */
   const demarrage = JSON.parse(lire("railway.json")).deploy.startCommand as string;
-  assert.match(demarrage, /^node .*scripts\/boot\.mjs --serveur$/, "railway.json ne lance plus boot.mjs --serveur");
+  assert.match(
+    demarrage,
+    /^env MALLOC_ARENA_MAX=2 node .*scripts\/boot\.mjs --serveur$/,
+    "railway.json ne lance plus boot.mjs --serveur avec MALLOC_ARENA_MAX=2",
+  );
   assert.doesNotMatch(demarrage, /\bnpm\b|&&|;/, "la commande de demarrage repasse par npm ou un shell");
   const boot = lire("scripts/boot.mjs");
   // Le schema d'abord : un Next demarre avant lui servirait une base sans table.
@@ -1158,6 +1162,17 @@ test("en production, un seul processus : ni npm ni shell autour de Next", () => 
     "boot.mjs ne demarre plus Next apres le schema",
   );
   assert.match(boot, /process\.argv = \[process\.argv\[0\], bin, "start"\]/, "boot.mjs ne lance plus `next start`");
+});
+
+test("les caches en memoire de sharp et de Next restent coupes", () => {
+  /*
+   * Mesure locale, 278 pages servies deux fois puis 30 photos reduites : 232 a
+   * 244 Mo restes avec les reglages par defaut, 171 a 183 Mo avec MALLOC_ARENA_MAX=2
+   * (teste plus haut), le cache libvips coupe et celui des pages de Next a zero.
+   * Rien ne casse si l'un revient : il faut donc le verifier ici.
+   */
+  assert.match(lire("lib/image.ts"), /^sharp\.cache\(false\);$/m, "lib/image.ts ne coupe plus le cache de sharp");
+  assert.match(lire("next.config.mjs"), /^\s*cacheMaxMemorySize: 0,$/m, "next.config.mjs ne coupe plus le cache des pages");
 });
 
 test("boot.mjs et mediaStore designent le meme dossier d'images", () => {

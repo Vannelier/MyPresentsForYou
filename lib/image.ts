@@ -15,6 +15,16 @@
  */
 import sharp from "sharp";
 
+/*
+ * Pas de cache libvips : il garde jusqu'a 50 Mo d'operations pour resservir la
+ * meme image, ce qui n'arrive jamais ici (chaque image est reduite une fois, a
+ * l'entree). La concurrence n'est pas touchee : sur Linux glibc, sharp la met
+ * deja a 1 (doc de sharp, « concurrency »). Le gros de la memoire laissee par
+ * les reductions venait des arenes de malloc : voir MALLOC_ARENA_MAX dans
+ * railway.json et le README, « Un seul processus en production ».
+ */
+sharp.cache(false);
+
 /** Côté le plus long, en pixels, d'une image stockée. */
 export const MAX_IMAGE_EDGE = 1200;
 
